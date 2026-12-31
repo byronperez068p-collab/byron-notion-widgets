@@ -3,82 +3,106 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Habits Heatmap Widget · Byron OS</title>
+  <title>Habits Monthly Widget · Byron OS</title>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
       background: #191919; color: #e6e6e6; font-family: 'Inter', sans-serif;
-      display: flex; align-items: center; justify-content: center; min-height: 100vh; padding: 12px;
+      display: flex; align-items: center; justify-content: center; min-height: 100vh; padding: 8px;
     }
     .card {
       width: 100%; background: #202020; border: 1px solid rgba(255,255,255,0.08);
-      border-radius: 12px; padding: 16px 18px;
+      border-radius: 12px; padding: 14px 16px;
     }
-    .top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; flex-wrap: wrap; gap: 6px; }
-    .tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+    .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; gap: 8px; flex-wrap: wrap; }
+    .tabs { display: flex; gap: 5px; flex-wrap: wrap; }
     .tab {
       font-size: 0.7rem; padding: 3px 8px; border-radius: 6px; cursor: pointer;
-      background: #2a2a2a; color: #a3a3a3; border: 1px solid transparent;
+      background: #2a2a2a; color: #a3a3a3; border: 1px solid transparent; font-weight: 500;
     }
-    .tab.active { background: rgba(16,185,129,0.2); color: #34d399; border-color: rgba(16,185,129,0.4); }
-    .grid { display: grid; grid-template-columns: repeat(14, 1fr); gap: 4px; }
+    .tab.active { background: rgba(16,185,129,0.2); color: #34d399; border-color: rgba(16,185,129,0.45); }
+    .month-nav { display: flex; align-items: center; gap: 8px; font-size: 0.78rem; font-weight: 600; color: #fff; }
+    .month-nav button {
+      background: #2a2a2a; border: 1px solid rgba(255,255,255,0.1); color: #d4d4d4;
+      width: 22px; height: 22px; border-radius: 6px; cursor: pointer; font-size: 0.75rem;
+    }
+    .weekdays, .grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; }
+    .weekdays { margin-bottom: 5px; text-align: center; font-size: 0.68rem; font-weight: 600; color: #737373; }
     .cell {
-      aspect-ratio: 1; border-radius: 3px; background: #2a2a2a; cursor: pointer;
-      border: 1px solid rgba(255,255,255,0.04); transition: transform 0.1s;
+      height: 30px; border-radius: 6px; background: #262626; cursor: pointer;
+      border: 1px solid rgba(255,255,255,0.05); display: flex; align-items: center; justify-content: center;
+      font-size: 0.72rem; font-weight: 600; color: #8a8a8a; transition: all 0.12s;
     }
-    .cell:hover { transform: scale(1.12); border-color: rgba(52,211,153,0.6); }
-    .cell.on { background: #10b981; }
+    .cell:hover { border-color: rgba(52,211,153,0.6); color: #fff; }
+    .cell.on { background: #10b981; color: #052e16; border-color: #34d399; }
+    .cell.empty { background: transparent; border: none; cursor: default; }
     .stats { margin-top: 10px; font-size: 0.7rem; color: #888; display: flex; justify-content: space-between; }
-    .stats b { color: #e6e6e6; }
+    .stats b { color: #34d399; }
   </style>
 </head>
 <body>
   <div class="card">
-    <div class="top">
+    <div class="header">
       <div class="tabs" id="tabs"></div>
-      <span style="font-size:0.68rem;color:#737373;">Clic en un día para marcar</span>
+      <div class="month-nav">
+        <button onclick="shiftMonth(-1)">‹</button>
+        <span id="monthLabel">Enero 2027</span>
+        <button onclick="shiftMonth(1)">›</button>
+      </div>
+    </div>
+    <div class="weekdays">
+      <div>Lun</div><div>Mar</div><div>Mié</div><div>Jue</div><div>Vie</div><div>Sáb</div><div>Dom</div>
     </div>
     <div class="grid" id="grid"></div>
     <div class="stats">
-      <span><b id="totalDays">0</b> días marcados</span>
-      <span>Últimos 84 días (12 semanas)</span>
+      <span><b id="monthCount">0</b> / <span id="monthTotal">31</span> días este mes</span>
+      <span id="pctLabel">0%</span>
     </div>
   </div>
   <script>
-    const KEY = 'byron_habits_heatmap_v1';
+    const KEY = 'byron_habits_monthly_v1';
     const HABITS = ['Calistenia', 'Francés 30m', 'Mecanografía', 'Voz Alta', 'Lectura'];
+    const MONTHS = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
     let active = HABITS[0];
+    let viewYear = 2027, viewMonth = 0; // Enero 2027
     let data = JSON.parse(localStorage.getItem(KEY) || '{}');
-
-    function getDates() {
-      const arr = [];
-      const today = new Date();
-      for (let i = 83; i >= 0; i--) {
-        const d = new Date(today);
-        d.setDate(today.getDate() - i);
-        arr.push(d.toISOString().slice(0, 10));
-      }
-      return arr;
-    }
 
     function render() {
       document.getElementById('tabs').innerHTML = HABITS.map(h =>
         `<button class="tab ${h === active ? 'active' : ''}" onclick="setHabit('${h}')">${h}</button>`
       ).join('');
+      document.getElementById('monthLabel').textContent = `${MONTHS[viewMonth]} ${viewYear}`;
 
-      const dates = getDates();
+      const firstDay = new Date(viewYear, viewMonth, 1).getDay();
+      const offset = firstDay === 0 ? 6 : firstDay - 1; // Lunes primero
+      const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
       const map = data[active] || {};
-      let count = 0;
-      document.getElementById('grid').innerHTML = dates.map(dk => {
+
+      let html = '';
+      for (let i = 0; i < offset; i++) html += `<div class="cell empty"></div>`;
+
+      let done = 0;
+      for (let d = 1; d <= daysInMonth; d++) {
+        const dk = `${viewYear}-${String(viewMonth + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
         const on = !!map[dk];
-        if (on) count++;
-        return `<div class="cell ${on ? 'on' : ''}" title="${dk}" onclick="toggleDay('${dk}')"></div>`;
-      }).join('');
-      document.getElementById('totalDays').textContent = count;
+        if (on) done++;
+        html += `<div class="cell ${on ? 'on' : ''}" onclick="toggleDay('${dk}')">${d}</div>`;
+      }
+
+      document.getElementById('grid').innerHTML = html;
+      document.getElementById('monthCount').textContent = done;
+      document.getElementById('monthTotal').textContent = daysInMonth;
+      document.getElementById('pctLabel').textContent = `${Math.round((done / daysInMonth) * 100)}% del mes`;
     }
 
     window.setHabit = (h) => { active = h; render(); };
+    window.shiftMonth = (delta) => {
+      viewMonth += delta;
+      if (viewMonth < 0) { viewMonth = 11; viewYear--; }
+      if (viewMonth > 11) { viewMonth = 0; viewYear++; }
+      render();
+    };
     window.toggleDay = (dk) => {
       data[active] = data[active] || {};
       data[active][dk] = !data[active][dk];
