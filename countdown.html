@@ -9,13 +9,17 @@
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
       background: #191919; color: #e6e6e6; font-family: 'Inter', sans-serif;
-      display: flex; align-items: center; justify-content: center; min-height: 100vh; padding: 12px;
+      display: flex; align-items: center; justify-content: center; min-height: 100vh; padding: 8px;
     }
     .card {
       width: 100%; background: #202020; border: 1px solid rgba(255,255,255,0.08);
-      border-radius: 12px; padding: 16px 18px;
+      border-radius: 12px; padding: 14px 16px;
     }
-    .title { font-size: 0.78rem; color: #a3a3a3; margin-bottom: 10px; display: flex; justify-content: space-between; }
+    .title { font-size: 0.78rem; color: #a3a3a3; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; }
+    .edit-btn {
+      background: transparent; border: 1px solid rgba(255,255,255,0.12); color: #38bdf8;
+      border-radius: 6px; padding: 2px 7px; font-size: 0.68rem; cursor: pointer;
+    }
     .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; text-align: center; }
     .num { font-size: 1.5rem; font-weight: 700; color: #fff; }
     .lbl { font-size: 0.65rem; color: #737373; margin-top: 2px; }
@@ -23,7 +27,10 @@
 </head>
 <body>
   <div class="card">
-    <div class="title"><span>⏳ CEFORI Lausanne</span><span style="color:#38bdf8;">01 Feb 2027</span></div>
+    <div class="title">
+      <span id="evTitle">⏳ CEFORI Lausanne</span>
+      <button class="edit-btn" onclick="editEvent()">✎ Editar</button>
+    </div>
     <div class="grid">
       <div><div class="num" id="d">--</div><div class="lbl">días</div></div>
       <div><div class="num" id="h">--</div><div class="lbl">horas</div></div>
@@ -32,14 +39,28 @@
     </div>
   </div>
   <script>
-    const target = new Date('2027-02-01T08:30:00+01:00').getTime();
+    const KEY = 'byron_countdown_v1';
+    let cfg = JSON.parse(localStorage.getItem(KEY) || 'null') || { title: '⏳ CEFORI Lausanne', date: '2027-02-01' };
+    document.getElementById('evTitle').textContent = cfg.title;
+
     function tick() {
+      const target = new Date(cfg.date + 'T08:30:00+01:00').getTime();
       const diff = Math.max(0, target - Date.now());
       document.getElementById('d').textContent = Math.floor(diff / 86400000);
       document.getElementById('h').textContent = String(Math.floor((diff % 86400000) / 3600000)).padStart(2, '0');
       document.getElementById('m').textContent = String(Math.floor((diff % 3600000) / 60000)).padStart(2, '0');
       document.getElementById('s').textContent = String(Math.floor((diff % 60000) / 1000)).padStart(2, '0');
     }
+    window.editEvent = () => {
+      const t = prompt('Nombre del evento:', cfg.title);
+      if (!t) return;
+      const d = prompt('Fecha objetivo (AAAA-MM-DD):', cfg.date);
+      if (!d) return;
+      cfg = { title: t.trim(), date: d.trim() };
+      localStorage.setItem(KEY, JSON.stringify(cfg));
+      document.getElementById('evTitle').textContent = cfg.title;
+      tick();
+    };
     tick();
     setInterval(tick, 1000);
   </script>

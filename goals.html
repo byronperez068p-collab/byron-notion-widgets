@@ -9,23 +9,30 @@
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
       background: #191919; color: #e6e6e6; font-family: 'Inter', sans-serif;
-      display: flex; align-items: center; justify-content: center; min-height: 100vh; padding: 12px;
+      display: flex; align-items: center; justify-content: center; min-height: 100vh; padding: 8px;
     }
     .card {
       width: 100%; background: #202020; border: 1px solid rgba(255,255,255,0.08);
-      border-radius: 12px; padding: 16px 18px;
+      border-radius: 12px; padding: 14px 16px;
     }
     .hdr { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
     .hdr h3 { font-size: 0.85rem; color: #fff; }
+    .hdr-right { display: flex; align-items: center; gap: 8px; }
     .hdr span { font-size: 0.7rem; color: #737373; }
+    .add-btn {
+      font-size: 0.68rem; padding: 2px 8px; border-radius: 6px; cursor: pointer;
+      background: transparent; border: 1px dashed rgba(255,255,255,0.2); color: #38bdf8;
+    }
     .row { margin-bottom: 10px; }
     .row:last-child { margin-bottom: 0; }
-    .meta { display: flex; justify-content: space-between; align-items: center; font-size: 0.75rem; margin-bottom: 4px; }
-    .ctrl { display: flex; align-items: center; gap: 6px; color: #a3a3a3; font-variant-numeric: tabular-nums; }
+    .meta { display: flex; justify-content: space-between; align-items: center; font-size: 0.75rem; margin-bottom: 4px; gap: 6px; }
+    .ctrl { display: flex; align-items: center; gap: 5px; color: #a3a3a3; font-variant-numeric: tabular-nums; }
     .ctrl button {
       width: 18px; height: 18px; border-radius: 4px; border: 1px solid rgba(255,255,255,0.12);
       background: #2a2a2a; color: #fff; font-size: 0.75rem; cursor: pointer; line-height: 1;
     }
+    .ctrl .del { border-color: transparent; background: transparent; color: #666; }
+    .ctrl .del:hover { color: #f43f5e; }
     .bar { width: 100%; height: 6px; background: #141414; border-radius: 999px; overflow: hidden; }
     .fill { height: 100%; border-radius: 999px; transition: width 0.25s ease; }
   </style>
@@ -34,12 +41,16 @@
   <div class="card">
     <div class="hdr">
       <h3>2027 Goals</h3>
-      <span id="daysLeft">365 días</span>
+      <div class="hdr-right">
+        <span id="daysLeft">365d</span>
+        <button class="add-btn" onclick="addGoal()">+ Meta</button>
+      </div>
     </div>
     <div id="list"></div>
   </div>
   <script>
     const KEY = 'byron_goals_widget_v1';
+    const COLORS = ['#10b981', '#38bdf8', '#f59e0b', '#a855f7', '#f43f5e', '#14b8a6'];
     const DEFAULT = [
       { name: '🇫🇷 Francés B1 (%)', cur: 30, max: 100, step: 5, color: '#10b981' },
       { name: '💪 Peso (kg)', cur: 57, max: 65, step: 0.5, color: '#38bdf8' },
@@ -50,7 +61,9 @@
     let goals = JSON.parse(localStorage.getItem(KEY) || 'null') || DEFAULT;
 
     const end2027 = new Date('2027-12-31T23:59:59');
-    document.getElementById('daysLeft').textContent = `Fin 2027 en ${Math.max(0, Math.ceil((end2027 - Date.now()) / 86400000))} días`;
+    document.getElementById('daysLeft').textContent = `${Math.max(0, Math.ceil((end2027 - Date.now()) / 86400000))}d`;
+
+    function save() { localStorage.setItem(KEY, JSON.stringify(goals)); }
 
     function render() {
       document.getElementById('list').innerHTML = goals.map((g, i) => {
@@ -63,6 +76,7 @@
                 <button onclick="upd(${i}, -1)">-</button>
                 <span>${g.cur}/${g.max}</span>
                 <button onclick="upd(${i}, 1)">+</button>
+                <button class="del" onclick="delGoal(${i})">×</button>
               </span>
             </div>
             <div class="bar"><div class="fill" style="width:${pct}%;background:${g.color};"></div></div>
@@ -72,8 +86,20 @@
     }
     window.upd = (i, dir) => {
       goals[i].cur = Math.max(0, Math.min(goals[i].max, +(goals[i].cur + dir * goals[i].step).toFixed(1)));
-      localStorage.setItem(KEY, JSON.stringify(goals));
-      render();
+      save(); render();
+    };
+    window.addGoal = () => {
+      const name = prompt('Nombre de la nueva meta (ej. 🏊 Natación):');
+      if (!name || !name.trim()) return;
+      const max = Number(prompt('Objetivo máximo (ej. 100 o 12):', '100')) || 100;
+      const step = Number(prompt('Incremento por clic (ej. 1 o 5):', '1')) || 1;
+      goals.push({ name: name.trim(), cur: 0, max, step, color: COLORS[goals.length % COLORS.length] });
+      save(); render();
+    };
+    window.delGoal = (i) => {
+      if (!confirm(`¿Eliminar "${goals[i].name}"?`)) return;
+      goals.splice(i, 1);
+      save(); render();
     };
     render();
   </script>
