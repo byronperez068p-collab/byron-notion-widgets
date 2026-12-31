@@ -3,102 +3,150 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Goals Progress Widget · Byron OS</title>
+  <title>Objetivos Carrusel · Byron OS</title>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
       background: #191919; color: #e6e6e6; font-family: 'Inter', sans-serif;
-      display: flex; align-items: center; justify-content: center; min-height: 100vh; padding: 8px;
+      padding: 8px; min-height: 100vh; display: flex; flex-direction: column; justify-content: center;
     }
+    .wrap { display: flex; align-items: stretch; gap: 8px; width: 100%; }
+    .nav-btn {
+      background: #202020; border: 1px solid rgba(255,255,255,0.1); color: #a3a3a3;
+      border-radius: 10px; width: 28px; cursor: pointer; font-size: 1rem; flex-shrink: 0;
+    }
+    .nav-btn:hover { color: #fff; border-color: rgba(56,189,248,0.5); }
+    .track {
+      display: flex; gap: 10px; overflow-x: auto; scroll-behavior: smooth; flex: 1;
+      scrollbar-width: none; padding: 2px 0;
+    }
+    .track::-webkit-scrollbar { display: none; }
     .card {
-      width: 100%; background: #202020; border: 1px solid rgba(255,255,255,0.08);
-      border-radius: 12px; padding: 14px 16px;
+      min-width: 205px; flex: 1; background: #202020; border: 1px solid rgba(255,255,255,0.09);
+      border-radius: 12px; padding: 12px 14px; display: flex; flex-direction: column; justify-content: space-between;
     }
-    .hdr { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
-    .hdr h3 { font-size: 0.85rem; color: #fff; }
-    .hdr-right { display: flex; align-items: center; gap: 8px; }
-    .hdr span { font-size: 0.7rem; color: #737373; }
-    .add-btn {
-      font-size: 0.68rem; padding: 2px 8px; border-radius: 6px; cursor: pointer;
-      background: transparent; border: 1px dashed rgba(255,255,255,0.2); color: #38bdf8;
-    }
-    .row { margin-bottom: 10px; }
-    .row:last-child { margin-bottom: 0; }
-    .meta { display: flex; justify-content: space-between; align-items: center; font-size: 0.75rem; margin-bottom: 4px; gap: 6px; }
-    .ctrl { display: flex; align-items: center; gap: 5px; color: #a3a3a3; font-variant-numeric: tabular-nums; }
-    .ctrl button {
-      width: 18px; height: 18px; border-radius: 4px; border: 1px solid rgba(255,255,255,0.12);
-      background: #2a2a2a; color: #fff; font-size: 0.75rem; cursor: pointer; line-height: 1;
-    }
-    .ctrl .del { border-color: transparent; background: transparent; color: #666; }
-    .ctrl .del:hover { color: #f43f5e; }
-    .bar { width: 100%; height: 6px; background: #141414; border-radius: 999px; overflow: hidden; }
+    .card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 6px; margin-bottom: 6px; }
+    .title { font-size: 0.8rem; font-weight: 700; color: #fff; line-height: 1.2; }
+    .sub { font-size: 0.68rem; color: #8a8a8a; margin-bottom: 8px; }
+    .del { background: transparent; border: none; color: #666; cursor: pointer; font-size: 0.85rem; line-height: 1; }
+    .del:hover { color: #f43f5e; }
+    .bar { width: 100%; height: 7px; background: #141414; border-radius: 999px; overflow: hidden; margin-bottom: 8px; }
     .fill { height: 100%; border-radius: 999px; transition: width 0.25s ease; }
+    .ctrl { display: flex; justify-content: space-between; align-items: center; font-size: 0.72rem; color: #a3a3a3; }
+    .ctrl-btns { display: flex; gap: 4px; }
+    .ctrl-btns button {
+      width: 20px; height: 20px; border-radius: 5px; border: 1px solid rgba(255,255,255,0.12);
+      background: #2a2a2a; color: #fff; cursor: pointer; font-size: 0.78rem; line-height: 1;
+    }
+    .add-card {
+      min-width: 120px; background: transparent; border: 1px dashed rgba(255,255,255,0.18);
+      border-radius: 12px; color: #38bdf8; cursor: pointer; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 4px; font-size: 0.76rem; font-weight: 600; flex-shrink: 0;
+    }
+    .add-card:hover { background: rgba(56,189,248,0.08); border-color: #38bdf8; }
+    .form-bar {
+      display: none; margin-top: 8px; background: #202020; border: 1px solid rgba(56,189,248,0.35);
+      border-radius: 10px; padding: 8px 10px; gap: 6px; flex-wrap: wrap; align-items: center;
+    }
+    .form-bar.open { display: flex; }
+    .form-bar input {
+      background: #141414; border: 1px solid rgba(255,255,255,0.12); color: #fff;
+      border-radius: 6px; padding: 5px 8px; font-size: 0.74rem; outline: none;
+    }
+    .form-bar button {
+      background: #38bdf8; color: #082f49; border: none; border-radius: 6px;
+      padding: 5px 10px; font-size: 0.74rem; font-weight: 700; cursor: pointer;
+    }
+    .form-bar button.cancel { background: #2a2a2a; color: #a3a3a3; }
   </style>
 </head>
 <body>
-  <div class="card">
-    <div class="hdr">
-      <h3>2027 Goals</h3>
-      <div class="hdr-right">
-        <span id="daysLeft">365d</span>
-        <button class="add-btn" onclick="addGoal()">+ Meta</button>
-      </div>
-    </div>
-    <div id="list"></div>
+  <div class="wrap">
+    <button class="nav-btn" onclick="scrollTrack(-220)">‹</button>
+    <div class="track" id="track"></div>
+    <button class="nav-btn" onclick="scrollTrack(220)">›</button>
   </div>
+
+  <form class="form-bar" id="addForm" onsubmit="saveNewGoal(event)">
+    <input id="fName" placeholder="Objetivo (ej. 🏊 Natación)" style="flex:2;min-width:140px;" required />
+    <input id="fSub" placeholder="Subtítulo" style="flex:2;min-width:120px;" />
+    <input id="fMax" type="number" placeholder="Meta (ej. 100)" value="100" style="width:80px;" required />
+    <input id="fStep" type="number" step="0.5" placeholder="Paso" value="5" style="width:65px;" required />
+    <button type="submit">Guardar</button>
+    <button type="button" class="cancel" onclick="toggleForm(false)">Cancelar</button>
+  </form>
+
   <script>
-    const KEY = 'byron_goals_widget_v1';
-    const COLORS = ['#10b981', '#38bdf8', '#f59e0b', '#a855f7', '#f43f5e', '#14b8a6'];
+    const KEY = 'byron_goals_carousel_v2';
+    const COLORS = ['#10b981', '#38bdf8', '#f59e0b', '#f43f5e', '#a855f7', '#14b8a6'];
     const DEFAULT = [
-      { name: '🇫🇷 Francés B1 (%)', cur: 30, max: 100, step: 5, color: '#10b981' },
-      { name: '💪 Peso (kg)', cur: 57, max: 65, step: 0.5, color: '#38bdf8' },
-      { name: '🚗 Carnet B (%)', cur: 50, max: 100, step: 10, color: '#f59e0b' },
-      { name: '📚 Libros 2027', cur: 0, max: 12, step: 1, color: '#a855f7' },
-      { name: '💰 Deuda Pagada (€)', cur: 0, max: 1228, step: 50, color: '#f43f5e' }
+      { name: '🇫🇷 Francés B1', sub: 'CEFORI · Hermanos · Series', cur: 30, max: 100, step: 5, color: '#10b981' },
+      { name: '💪 Peso 57 → 65 kg', sub: 'Calistenia · Superávit', cur: 57, max: 65, step: 0.5, color: '#38bdf8' },
+      { name: '🚗 Carnet B España', sub: 'Teórico ✓ · Práctico', cur: 50, max: 100, step: 10, color: '#f59e0b' },
+      { name: '💰 Deuda Madre 0 €', sub: '1.228 € · Reparto 50/30', cur: 0, max: 1228, step: 50, color: '#f43f5e' },
+      { name: '📚 12 Libros 2027', sub: 'Intelecto · Francés', cur: 0, max: 12, step: 1, color: '#a855f7' }
     ];
     let goals = JSON.parse(localStorage.getItem(KEY) || 'null') || DEFAULT;
 
-    const end2027 = new Date('2027-12-31T23:59:59');
-    document.getElementById('daysLeft').textContent = `${Math.max(0, Math.ceil((end2027 - Date.now()) / 86400000))}d`;
-
     function save() { localStorage.setItem(KEY, JSON.stringify(goals)); }
+    window.scrollTrack = (dx) => document.getElementById('track').scrollBy({ left: dx, behavior: 'smooth' });
+    window.toggleForm = (show) => {
+      const f = document.getElementById('addForm');
+      f.classList.toggle('open', show);
+      if (show) document.getElementById('fName').focus();
+    };
 
     function render() {
-      document.getElementById('list').innerHTML = goals.map((g, i) => {
+      document.getElementById('track').innerHTML = goals.map((g, i) => {
         const pct = Math.min(100, Math.max(0, Math.round((g.cur / g.max) * 100)));
         return `
-          <div class="row">
-            <div class="meta">
-              <span>${g.name}</span>
-              <span class="ctrl">
-                <button onclick="upd(${i}, -1)">-</button>
-                <span>${g.cur}/${g.max}</span>
-                <button onclick="upd(${i}, 1)">+</button>
-                <button class="del" onclick="delGoal(${i})">×</button>
-              </span>
+          <div class="card">
+            <div>
+              <div class="card-top">
+                <div class="title">${g.name}</div>
+                <button class="del" onclick="delGoal(${i})" title="Borrar">×</button>
+              </div>
+              <div class="sub">${g.sub || ''}</div>
             </div>
-            <div class="bar"><div class="fill" style="width:${pct}%;background:${g.color};"></div></div>
+            <div>
+              <div class="bar"><div class="fill" style="width:${pct}%;background:${g.color};"></div></div>
+              <div class="ctrl">
+                <span><b>${pct}%</b> (${g.cur}/${g.max})</span>
+                <div class="ctrl-btns">
+                  <button onclick="upd(${i},-1)">-</button>
+                  <button onclick="upd(${i},1)">+</button>
+                </div>
+              </div>
+            </div>
           </div>
         `;
-      }).join('');
+      }).join('') + `
+        <button class="add-card" onclick="toggleForm(true)">
+          <span style="font-size:1.3rem;line-height:1;">+</span>
+          <span>Añadir...</span>
+        </button>
+      `;
     }
+
     window.upd = (i, dir) => {
       goals[i].cur = Math.max(0, Math.min(goals[i].max, +(goals[i].cur + dir * goals[i].step).toFixed(1)));
       save(); render();
     };
-    window.addGoal = () => {
-      const name = prompt('Nombre de la nueva meta (ej. 🏊 Natación):');
-      if (!name || !name.trim()) return;
-      const max = Number(prompt('Objetivo máximo (ej. 100 o 12):', '100')) || 100;
-      const step = Number(prompt('Incremento por clic (ej. 1 o 5):', '1')) || 1;
-      goals.push({ name: name.trim(), cur: 0, max, step, color: COLORS[goals.length % COLORS.length] });
+    window.delGoal = (i) => {
+      goals.splice(i, 1);
       save(); render();
     };
-    window.delGoal = (i) => {
-      if (!confirm(`¿Eliminar "${goals[i].name}"?`)) return;
-      goals.splice(i, 1);
+    window.saveNewGoal = (e) => {
+      e.preventDefault();
+      const name = document.getElementById('fName').value.trim();
+      const sub = document.getElementById('fSub').value.trim();
+      const max = Number(document.getElementById('fMax').value) || 100;
+      const step = Number(document.getElementById('fStep').value) || 1;
+      if (!name) return;
+      goals.push({ name, sub, cur: 0, max, step, color: COLORS[goals.length % COLORS.length] });
+      document.getElementById('addForm').reset();
+      toggleForm(false);
       save(); render();
     };
     render();

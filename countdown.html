@@ -20,6 +20,16 @@
       background: transparent; border: 1px solid rgba(255,255,255,0.12); color: #38bdf8;
       border-radius: 6px; padding: 2px 7px; font-size: 0.68rem; cursor: pointer;
     }
+    .edit-form { display: none; gap: 6px; margin-bottom: 10px; flex-wrap: wrap; }
+    .edit-form.open { display: flex; }
+    .edit-form input {
+      background: #141414; border: 1px solid rgba(56,189,248,0.4); color: #fff;
+      border-radius: 6px; padding: 4px 7px; font-size: 0.72rem; outline: none; flex: 1;
+    }
+    .edit-form button {
+      background: #38bdf8; color: #082f49; border: none; border-radius: 6px;
+      padding: 4px 9px; font-size: 0.72rem; font-weight: 700; cursor: pointer;
+    }
     .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; text-align: center; }
     .num { font-size: 1.5rem; font-weight: 700; color: #fff; }
     .lbl { font-size: 0.65rem; color: #737373; margin-top: 2px; }
@@ -29,8 +39,13 @@
   <div class="card">
     <div class="title">
       <span id="evTitle">⏳ CEFORI Lausanne</span>
-      <button class="edit-btn" onclick="editEvent()">✎ Editar</button>
+      <button class="edit-btn" onclick="toggleEdit()">✎ Editar</button>
     </div>
+    <form class="edit-form" id="editForm" onsubmit="saveEvent(event)">
+      <input id="inTitle" required />
+      <input id="inDate" type="date" required />
+      <button type="submit">OK</button>
+    </form>
     <div class="grid">
       <div><div class="num" id="d">--</div><div class="lbl">días</div></div>
       <div><div class="num" id="h">--</div><div class="lbl">horas</div></div>
@@ -43,6 +58,25 @@
     let cfg = JSON.parse(localStorage.getItem(KEY) || 'null') || { title: '⏳ CEFORI Lausanne', date: '2027-02-01' };
     document.getElementById('evTitle').textContent = cfg.title;
 
+    window.toggleEdit = () => {
+      const f = document.getElementById('editForm');
+      f.classList.toggle('open');
+      if (f.classList.contains('open')) {
+        document.getElementById('inTitle').value = cfg.title;
+        document.getElementById('inDate').value = cfg.date;
+      }
+    };
+    window.saveEvent = (e) => {
+      e.preventDefault();
+      cfg = {
+        title: document.getElementById('inTitle').value.trim(),
+        date: document.getElementById('inDate').value
+      };
+      localStorage.setItem(KEY, JSON.stringify(cfg));
+      document.getElementById('evTitle').textContent = cfg.title;
+      document.getElementById('editForm').classList.remove('open');
+      tick();
+    };
     function tick() {
       const target = new Date(cfg.date + 'T08:30:00+01:00').getTime();
       const diff = Math.max(0, target - Date.now());
@@ -51,16 +85,6 @@
       document.getElementById('m').textContent = String(Math.floor((diff % 3600000) / 60000)).padStart(2, '0');
       document.getElementById('s').textContent = String(Math.floor((diff % 60000) / 1000)).padStart(2, '0');
     }
-    window.editEvent = () => {
-      const t = prompt('Nombre del evento:', cfg.title);
-      if (!t) return;
-      const d = prompt('Fecha objetivo (AAAA-MM-DD):', cfg.date);
-      if (!d) return;
-      cfg = { title: t.trim(), date: d.trim() };
-      localStorage.setItem(KEY, JSON.stringify(cfg));
-      document.getElementById('evTitle').textContent = cfg.title;
-      tick();
-    };
     tick();
     setInterval(tick, 1000);
   </script>

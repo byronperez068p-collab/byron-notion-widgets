@@ -24,8 +24,19 @@
     }
     .tab.active { background: rgba(16,185,129,0.2); color: #34d399; border-color: rgba(16,185,129,0.45); }
     .tab.add { background: transparent; border: 1px dashed rgba(255,255,255,0.2); color: #38bdf8; }
-    .del { font-size: 0.75rem; color: #737373; cursor: pointer; }
+    .del { font-size: 0.78rem; color: #737373; cursor: pointer; padding: 0 2px; }
     .del:hover { color: #f43f5e; }
+    .add-form { display: none; gap: 6px; margin-bottom: 10px; }
+    .add-form.open { display: flex; }
+    .add-form input {
+      flex: 1; background: #141414; border: 1px solid rgba(56,189,248,0.4); color: #fff;
+      border-radius: 6px; padding: 5px 8px; font-size: 0.74rem; outline: none;
+    }
+    .add-form button {
+      background: #10b981; color: #052e16; border: none; border-radius: 6px;
+      padding: 5px 10px; font-size: 0.72rem; font-weight: 700; cursor: pointer;
+    }
+    .add-form button.cancel { background: #2a2a2a; color: #a3a3a3; }
     .month-nav { display: flex; align-items: center; gap: 8px; font-size: 0.78rem; font-weight: 600; color: #fff; }
     .month-nav button {
       background: #2a2a2a; border: 1px solid rgba(255,255,255,0.1); color: #d4d4d4;
@@ -34,7 +45,7 @@
     .weekdays, .grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; }
     .weekdays { margin-bottom: 5px; text-align: center; font-size: 0.68rem; font-weight: 600; color: #737373; }
     .cell {
-      height: 30px; border-radius: 6px; background: #262626; cursor: pointer;
+      height: 29px; border-radius: 6px; background: #262626; cursor: pointer;
       border: 1px solid rgba(255,255,255,0.05); display: flex; align-items: center; justify-content: center;
       font-size: 0.72rem; font-weight: 600; color: #8a8a8a; transition: all 0.12s;
     }
@@ -55,6 +66,13 @@
         <button onclick="shiftMonth(1)">›</button>
       </div>
     </div>
+
+    <form class="add-form" id="addHabitForm" onsubmit="saveHabit(event)">
+      <input id="habitInput" placeholder="Nuevo hábito (ej. Natación, Inglés)..." required />
+      <button type="submit">Añadir</button>
+      <button type="button" class="cancel" onclick="toggleAdd(false)">×</button>
+    </form>
+
     <div class="weekdays">
       <div>Lun</div><div>Mar</div><div>Mié</div><div>Jue</div><div>Vie</div><div>Sáb</div><div>Dom</div>
     </div>
@@ -78,14 +96,20 @@
       localStorage.setItem(KEY_DATA, JSON.stringify(data));
     }
 
+    window.toggleAdd = (show) => {
+      const f = document.getElementById('addHabitForm');
+      f.classList.toggle('open', show);
+      if (show) document.getElementById('habitInput').focus();
+    };
+
     function render() {
       if (!habits.includes(active)) active = habits[0] || '';
-      document.getElementById('tabs').innerHTML = habits.map(h =>
-        `<span class="tab ${h === active ? 'active' : ''}" onclick="setHabit('${h.replace(/'/g,"\\'")}')">
+      document.getElementById('tabs').innerHTML = habits.map((h, idx) =>
+        `<span class="tab ${h === active ? 'active' : ''}" onclick="setHabit(${idx})">
           ${h}
-          ${habits.length > 1 ? `<span class="del" onclick="event.stopPropagation();delHabit('${h.replace(/'/g,"\\'")}')">×</span>` : ''}
+          ${habits.length > 1 ? `<span class="del" onclick="event.stopPropagation();delHabit(${idx})">×</span>` : ''}
         </span>`
-      ).join('') + `<button class="tab add" onclick="addHabit()">+ Hábito</button>`;
+      ).join('') + `<button class="tab add" onclick="toggleAdd(true)">+ Hábito</button>`;
 
       document.getElementById('monthLabel').textContent = `${MONTHS[viewMonth]} ${viewYear}`;
 
@@ -111,18 +135,19 @@
       document.getElementById('pctLabel').textContent = `${Math.round((done / daysInMonth) * 100)}% del mes`;
     }
 
-    window.setHabit = (h) => { active = h; render(); };
-    window.addHabit = () => {
-      const name = prompt('Nombre del nuevo hábito (ej. Natación, Inglés):');
-      if (!name || !name.trim()) return;
-      const clean = name.trim();
+    window.setHabit = (idx) => { active = habits[idx]; render(); };
+    window.saveHabit = (e) => {
+      e.preventDefault();
+      const clean = document.getElementById('habitInput').value.trim();
+      if (!clean) return;
       if (!habits.includes(clean)) habits.push(clean);
       active = clean;
+      document.getElementById('habitInput').value = '';
+      toggleAdd(false);
       save(); render();
     };
-    window.delHabit = (h) => {
-      if (!confirm(`¿Eliminar el hábito "${h}"?`)) return;
-      habits = habits.filter(x => x !== h);
+    window.delHabit = (idx) => {
+      habits.splice(idx, 1);
       save(); render();
     };
     window.shiftMonth = (delta) => {
