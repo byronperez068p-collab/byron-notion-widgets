@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pomodoro Widget · Byron OS</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: #191919; color: #e6e6e6; font-family: 'Inter', sans-serif;
+      display: flex; align-items: center; justify-content: center; min-height: 100vh; padding: 12px;
+    }
+    .card {
+      width: 100%; background: #202020; border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 12px; padding: 16px 18px; text-align: center;
+    }
+    .top { display: flex; justify-content: space-between; align-items: center; font-size: 0.72rem; color: #a3a3a3; margin-bottom: 8px; }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: #ef4444; display: inline-block; margin-right: 5px; }
+    .timer { font-size: 2.5rem; font-weight: 700; color: #fff; font-variant-numeric: tabular-nums; margin: 4px 0 12px; }
+    .btns { display: flex; gap: 8px; justify-content: center; }
+    button {
+      border: 1px solid rgba(255,255,255,0.1); background: #2a2a2a; color: #e6e6e6;
+      padding: 6px 14px; border-radius: 8px; font-size: 0.78rem; font-weight: 600; cursor: pointer;
+    }
+    button.primary { background: #ef4444; border-color: #ef4444; color: #fff; }
+    button:hover { opacity: 0.9; }
+    .footer { margin-top: 10px; font-size: 0.7rem; color: #888; display: flex; justify-content: space-between; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="top">
+      <span><span class="dot" id="dot"></span><span id="mode">Focus 25m</span></span>
+      <button onclick="switchMode()" style="padding:2px 8px;font-size:0.68rem;">25m / 5m</button>
+    </div>
+    <div class="timer" id="display">25:00</div>
+    <div class="btns">
+      <button class="primary" id="startBtn" onclick="toggle()">Start</button>
+      <button onclick="reset()">Reset</button>
+    </div>
+    <div class="footer">
+      <span>Hoy: <b id="todayCount" style="color:#10b981;">0</b> bloques</span>
+      <span>Sin TikTok/IG</span>
+    </div>
+  </div>
+  <script>
+    let isBreak = false, seconds = 25 * 60, timer = null;
+    const todayKey = 'pomo_' + new Date().toISOString().slice(0, 10);
+    let count = Number(localStorage.getItem(todayKey) || 0);
+    document.getElementById('todayCount').textContent = count;
+
+    function render() {
+      const m = String(Math.floor(seconds / 60)).padStart(2, '0');
+      const s = String(seconds % 60).padStart(2, '0');
+      document.getElementById('display').textContent = `${m}:${s}`;
+    }
+    function toggle() {
+      if (timer) {
+        clearInterval(timer); timer = null;
+        document.getElementById('startBtn').textContent = 'Start';
+      } else {
+        document.getElementById('startBtn').textContent = 'Pausa';
+        timer = setInterval(() => {
+          seconds--;
+          render();
+          if (seconds <= 0) {
+            clearInterval(timer); timer = null;
+            document.getElementById('startBtn').textContent = 'Start';
+            if (!isBreak) {
+              count++;
+              localStorage.setItem(todayKey, count);
+              document.getElementById('todayCount').textContent = count;
+            }
+          }
+        }, 1000);
+      }
+    }
+    function reset() {
+      if (timer) { clearInterval(timer); timer = null; }
+      document.getElementById('startBtn').textContent = 'Start';
+      seconds = (isBreak ? 5 : 25) * 60;
+      render();
+    }
+    function switchMode() {
+      isBreak = !isBreak;
+      document.getElementById('mode').textContent = isBreak ? 'Descanso 5m' : 'Focus 25m';
+      document.getElementById('dot').style.background = isBreak ? '#10b981' : '#ef4444';
+      reset();
+    }
+    render();
+  </script>
+</body>
+</html>

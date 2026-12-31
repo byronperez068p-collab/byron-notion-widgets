@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Goals Progress Widget · Byron OS</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: #191919; color: #e6e6e6; font-family: 'Inter', sans-serif;
+      display: flex; align-items: center; justify-content: center; min-height: 100vh; padding: 12px;
+    }
+    .card {
+      width: 100%; background: #202020; border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 12px; padding: 16px 18px;
+    }
+    .hdr { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    .hdr h3 { font-size: 0.85rem; color: #fff; }
+    .hdr span { font-size: 0.7rem; color: #737373; }
+    .row { margin-bottom: 10px; }
+    .row:last-child { margin-bottom: 0; }
+    .meta { display: flex; justify-content: space-between; align-items: center; font-size: 0.75rem; margin-bottom: 4px; }
+    .ctrl { display: flex; align-items: center; gap: 6px; color: #a3a3a3; font-variant-numeric: tabular-nums; }
+    .ctrl button {
+      width: 18px; height: 18px; border-radius: 4px; border: 1px solid rgba(255,255,255,0.12);
+      background: #2a2a2a; color: #fff; font-size: 0.75rem; cursor: pointer; line-height: 1;
+    }
+    .bar { width: 100%; height: 6px; background: #141414; border-radius: 999px; overflow: hidden; }
+    .fill { height: 100%; border-radius: 999px; transition: width 0.25s ease; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="hdr">
+      <h3>2027 Goals</h3>
+      <span id="daysLeft">365 días</span>
+    </div>
+    <div id="list"></div>
+  </div>
+  <script>
+    const KEY = 'byron_goals_widget_v1';
+    const DEFAULT = [
+      { name: '🇫🇷 Francés B1 (%)', cur: 30, max: 100, step: 5, color: '#10b981' },
+      { name: '💪 Peso (kg)', cur: 57, max: 65, step: 0.5, color: '#38bdf8' },
+      { name: '🚗 Carnet B (%)', cur: 50, max: 100, step: 10, color: '#f59e0b' },
+      { name: '📚 Libros 2027', cur: 0, max: 12, step: 1, color: '#a855f7' },
+      { name: '💰 Deuda Pagada (€)', cur: 0, max: 1228, step: 50, color: '#f43f5e' }
+    ];
+    let goals = JSON.parse(localStorage.getItem(KEY) || 'null') || DEFAULT;
+
+    const end2027 = new Date('2027-12-31T23:59:59');
+    document.getElementById('daysLeft').textContent = `Fin 2027 en ${Math.max(0, Math.ceil((end2027 - Date.now()) / 86400000))} días`;
+
+    function render() {
+      document.getElementById('list').innerHTML = goals.map((g, i) => {
+        const pct = Math.min(100, Math.max(0, Math.round((g.cur / g.max) * 100)));
+        return `
+          <div class="row">
+            <div class="meta">
+              <span>${g.name}</span>
+              <span class="ctrl">
+                <button onclick="upd(${i}, -1)">-</button>
+                <span>${g.cur}/${g.max}</span>
+                <button onclick="upd(${i}, 1)">+</button>
+              </span>
+            </div>
+            <div class="bar"><div class="fill" style="width:${pct}%;background:${g.color};"></div></div>
+          </div>
+        `;
+      }).join('');
+    }
+    window.upd = (i, dir) => {
+      goals[i].cur = Math.max(0, Math.min(goals[i].max, +(goals[i].cur + dir * goals[i].step).toFixed(1)));
+      localStorage.setItem(KEY, JSON.stringify(goals));
+      render();
+    };
+    render();
+  </script>
+</body>
+</html>

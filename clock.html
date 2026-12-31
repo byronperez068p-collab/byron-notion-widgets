@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Clock Widget · Byron OS</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: #191919; color: #e6e6e6; font-family: 'Inter', sans-serif;
+      display: flex; align-items: center; justify-content: center; min-height: 100vh; padding: 12px;
+    }
+    .card {
+      width: 100%; background: #202020; border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 12px; padding: 18px 20px; text-align: center;
+    }
+    .time { font-size: 2.6rem; font-weight: 700; letter-spacing: -0.03em; color: #fff; line-height: 1.1; }
+    .ampm { font-size: 0.9rem; font-weight: 600; color: #38bdf8; margin-left: 4px; }
+    .date { font-size: 0.8rem; color: #a3a3a3; margin-top: 6px; text-transform: capitalize; }
+    .week { font-size: 0.7rem; color: #666; margin-top: 4px; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="time"><span id="hm">--:--</span><span class="ampm" id="sec">00</span></div>
+    <div class="date" id="date">Cargando...</div>
+    <div class="week" id="week">Semana -- · 2027</div>
+  </div>
+  <script>
+    function update() {
+      const now = new Date();
+      const h = String(now.getHours()).padStart(2, '0');
+      const m = String(now.getMinutes()).padStart(2, '0');
+      const s = String(now.getSeconds()).padStart(2, '0');
+      document.getElementById('hm').textContent = `${h}:${m}`;
+      document.getElementById('sec').textContent = s;
+      document.getElementById('date').textContent = now.toLocaleDateString('es-ES', {
+        weekday: 'long', day: 'numeric', month: 'long'
+      });
+      const start = new Date(now.getFullYear(), 0, 1);
+      const week = Math.ceil((((now - start) / 86400000) + start.getDay() + 1) / 7);
+      document.getElementById('week').textContent = `Semana ${week} · ${now.getFullYear()}`;
+    }
+    update();
+    setInterval(update, 1000);
+  </script>
+</body>
+</html>

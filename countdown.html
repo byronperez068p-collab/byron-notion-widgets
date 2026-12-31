@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Countdown Widget · Byron OS</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: #191919; color: #e6e6e6; font-family: 'Inter', sans-serif;
+      display: flex; align-items: center; justify-content: center; min-height: 100vh; padding: 12px;
+    }
+    .card {
+      width: 100%; background: #202020; border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 12px; padding: 16px 18px;
+    }
+    .title { font-size: 0.78rem; color: #a3a3a3; margin-bottom: 10px; display: flex; justify-content: space-between; }
+    .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; text-align: center; }
+    .num { font-size: 1.5rem; font-weight: 700; color: #fff; }
+    .lbl { font-size: 0.65rem; color: #737373; margin-top: 2px; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="title"><span>⏳ CEFORI Lausanne</span><span style="color:#38bdf8;">01 Feb 2027</span></div>
+    <div class="grid">
+      <div><div class="num" id="d">--</div><div class="lbl">días</div></div>
+      <div><div class="num" id="h">--</div><div class="lbl">horas</div></div>
+      <div><div class="num" id="m">--</div><div class="lbl">min</div></div>
+      <div><div class="num" id="s">--</div><div class="lbl">seg</div></div>
+    </div>
+  </div>
+  <script>
+    const target = new Date('2027-02-01T08:30:00+01:00').getTime();
+    function tick() {
+      const diff = Math.max(0, target - Date.now());
+      document.getElementById('d').textContent = Math.floor(diff / 86400000);
+      document.getElementById('h').textContent = String(Math.floor((diff % 86400000) / 3600000)).padStart(2, '0');
+      document.getElementById('m').textContent = String(Math.floor((diff % 3600000) / 60000)).padStart(2, '0');
+      document.getElementById('s').textContent = String(Math.floor((diff % 60000) / 1000)).padStart(2, '0');
+    }
+    tick();
+    setInterval(tick, 1000);
+  </script>
+</body>
+</html>

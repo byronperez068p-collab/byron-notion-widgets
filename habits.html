@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Habits Heatmap Widget · Byron OS</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: #191919; color: #e6e6e6; font-family: 'Inter', sans-serif;
+      display: flex; align-items: center; justify-content: center; min-height: 100vh; padding: 12px;
+    }
+    .card {
+      width: 100%; background: #202020; border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 12px; padding: 16px 18px;
+    }
+    .top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; flex-wrap: wrap; gap: 6px; }
+    .tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+    .tab {
+      font-size: 0.7rem; padding: 3px 8px; border-radius: 6px; cursor: pointer;
+      background: #2a2a2a; color: #a3a3a3; border: 1px solid transparent;
+    }
+    .tab.active { background: rgba(16,185,129,0.2); color: #34d399; border-color: rgba(16,185,129,0.4); }
+    .grid { display: grid; grid-template-columns: repeat(14, 1fr); gap: 4px; }
+    .cell {
+      aspect-ratio: 1; border-radius: 3px; background: #2a2a2a; cursor: pointer;
+      border: 1px solid rgba(255,255,255,0.04); transition: transform 0.1s;
+    }
+    .cell:hover { transform: scale(1.12); border-color: rgba(52,211,153,0.6); }
+    .cell.on { background: #10b981; }
+    .stats { margin-top: 10px; font-size: 0.7rem; color: #888; display: flex; justify-content: space-between; }
+    .stats b { color: #e6e6e6; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="top">
+      <div class="tabs" id="tabs"></div>
+      <span style="font-size:0.68rem;color:#737373;">Clic en un día para marcar</span>
+    </div>
+    <div class="grid" id="grid"></div>
+    <div class="stats">
+      <span><b id="totalDays">0</b> días marcados</span>
+      <span>Últimos 84 días (12 semanas)</span>
+    </div>
+  </div>
+  <script>
+    const KEY = 'byron_habits_heatmap_v1';
+    const HABITS = ['Calistenia', 'Francés 30m', 'Mecanografía', 'Voz Alta', 'Lectura'];
+    let active = HABITS[0];
+    let data = JSON.parse(localStorage.getItem(KEY) || '{}');
+
+    function getDates() {
+      const arr = [];
+      const today = new Date();
+      for (let i = 83; i >= 0; i--) {
+        const d = new Date(today);
+        d.setDate(today.getDate() - i);
+        arr.push(d.toISOString().slice(0, 10));
+      }
+      return arr;
+    }
+
+    function render() {
+      document.getElementById('tabs').innerHTML = HABITS.map(h =>
+        `<button class="tab ${h === active ? 'active' : ''}" onclick="setHabit('${h}')">${h}</button>`
+      ).join('');
+
+      const dates = getDates();
+      const map = data[active] || {};
+      let count = 0;
+      document.getElementById('grid').innerHTML = dates.map(dk => {
+        const on = !!map[dk];
+        if (on) count++;
+        return `<div class="cell ${on ? 'on' : ''}" title="${dk}" onclick="toggleDay('${dk}')"></div>`;
+      }).join('');
+      document.getElementById('totalDays').textContent = count;
+    }
+
+    window.setHabit = (h) => { active = h; render(); };
+    window.toggleDay = (dk) => {
+      data[active] = data[active] || {};
+      data[active][dk] = !data[active][dk];
+      localStorage.setItem(KEY, JSON.stringify(data));
+      render();
+    };
+    render();
+  </script>
+</body>
+</html>
