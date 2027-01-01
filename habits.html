@@ -51,9 +51,12 @@
     }
     .cell:hover { border-color: rgba(52,211,153,0.6); color: #fff; }
     .cell.on { background: #10b981; color: #052e16; border-color: #34d399; }
+    .cell.fail { background: rgba(244,63,94,0.22); color: #fb7185; border-color: rgba(244,63,94,0.55); }
     .cell.empty { background: transparent; border: none; cursor: default; }
-    .stats { margin-top: 10px; font-size: 0.7rem; color: #888; display: flex; justify-content: space-between; }
-    .stats b { color: #34d399; }
+    .stats { margin-top: 10px; font-size: 0.7rem; color: #888; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px; }
+    .stats b.ok { color: #34d399; }
+    .stats b.ko { color: #fb7185; }
+    .legend { font-size: 0.65rem; color: #666; }
   </style>
 </head>
 <body>
@@ -78,8 +81,9 @@
     </div>
     <div class="grid" id="grid"></div>
     <div class="stats">
-      <span><b id="monthCount">0</b> / <span id="monthTotal">31</span> días este mes</span>
-      <span id="pctLabel">0%</span>
+      <span><b class="ok" id="monthCount">0</b> hechos · <b class="ko" id="failCount">0</b> fallos</span>
+      <span class="legend">1 clic ✓ · 2 clics × · 3 vaciar</span>
+      <span id="pctLabel">0% real</span>
     </div>
   </div>
   <script src="sync.js"></script>
@@ -126,18 +130,23 @@
       let html = '';
       for (let i = 0; i < offset; i++) html += `<div class="cell empty"></div>`;
 
-      let done = 0;
+      let done = 0, fail = 0;
       for (let d = 1; d <= daysInMonth; d++) {
         const dk = `${viewYear}-${String(viewMonth + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
-        const on = !!map[dk];
-        if (on) done++;
-        html += `<div class="cell ${on ? 'on' : ''}" onclick="toggleDay('${dk}')">${d}</div>`;
+        const raw = map[dk];
+        const state = (raw === true || raw === 'done') ? 'done' : (raw === 'fail' ? 'fail' : '');
+        if (state === 'done') done++;
+        if (state === 'fail') fail++;
+        const cls = state === 'done' ? 'on' : (state === 'fail' ? 'fail' : '');
+        html += `<div class="cell ${cls}" onclick="toggleDay('${dk}')">${d}</div>`;
       }
 
       document.getElementById('grid').innerHTML = html;
       document.getElementById('monthCount').textContent = done;
-      document.getElementById('monthTotal').textContent = daysInMonth;
-      document.getElementById('pctLabel').textContent = `${Math.round((done / daysInMonth) * 100)}% del mes`;
+      document.getElementById('failCount').textContent = fail;
+      const rated = done + fail;
+      const realPct = rated > 0 ? Math.round((done / rated) * 100) : 0;
+      document.getElementById('pctLabel').textContent = `${realPct}% real (${Math.round((done / daysInMonth) * 100)}% mes)`;
     }
 
     window.setHabit = (idx) => { active = habits[idx]; render(); };
@@ -163,7 +172,10 @@
     };
     window.toggleDay = (dk) => {
       data[active] = data[active] || {};
-      data[active][dk] = !data[active][dk];
+      const cur = data[active][dk];
+      if (!cur) data[active][dk] = 'done';
+      else if (cur === true || cur === 'done') data[active][dk] = 'fail';
+      else delete data[active][dk];
       save(); render();
     };
     render();
