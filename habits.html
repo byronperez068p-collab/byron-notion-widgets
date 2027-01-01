@@ -82,19 +82,24 @@
       <span id="pctLabel">0%</span>
     </div>
   </div>
+  <script src="sync.js"></script>
   <script>
     const KEY_DATA = 'byron_habits_monthly_v1';
     const KEY_LIST = 'byron_habits_list_v1';
     const MONTHS = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
-    let habits = JSON.parse(localStorage.getItem(KEY_LIST) || 'null') || ['Calistenia', 'Francés 30m', 'Mecanografía', 'Voz Alta', 'Lectura'];
+    const DEFAULT_HABITS = ['Calistenia', 'Francés 30m', 'Mecanografía', 'Voz Alta', 'Lectura'];
+    let habits = JSON.parse(localStorage.getItem(KEY_LIST) || 'null') || DEFAULT_HABITS;
     let active = habits[0];
     let viewYear = 2027, viewMonth = 0;
     let data = JSON.parse(localStorage.getItem(KEY_DATA) || '{}');
 
     function save() {
-      localStorage.setItem(KEY_LIST, JSON.stringify(habits));
-      localStorage.setItem(KEY_DATA, JSON.stringify(data));
+      cloudSave(KEY_LIST, habits);
+      cloudSave(KEY_DATA, data);
     }
+    Promise.all([cloudLoad(KEY_LIST, DEFAULT_HABITS), cloudLoad(KEY_DATA, {})]).then(([h, d]) => {
+      habits = h; data = d; render();
+    });
 
     window.toggleAdd = (show) => {
       const f = document.getElementById('addHabitForm');

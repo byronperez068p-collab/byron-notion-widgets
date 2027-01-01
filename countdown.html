@@ -53,10 +53,13 @@
       <div><div class="num" id="s">--</div><div class="lbl">seg</div></div>
     </div>
   </div>
+  <script src="sync.js"></script>
   <script>
     const KEY = 'byron_countdown_v1';
-    let cfg = JSON.parse(localStorage.getItem(KEY) || 'null') || { title: '⏳ CEFORI Lausanne', date: '2027-02-01' };
+    const DEFAULT_CFG = { title: '⏳ CEFORI Lausanne', date: '2027-02-01' };
+    let cfg = JSON.parse(localStorage.getItem(KEY) || 'null') || DEFAULT_CFG;
     document.getElementById('evTitle').textContent = cfg.title;
+    cloudLoad(KEY, DEFAULT_CFG).then(c => { cfg = c; document.getElementById('evTitle').textContent = cfg.title; tick(); });
 
     window.toggleEdit = () => {
       const f = document.getElementById('editForm');
@@ -72,7 +75,7 @@
         title: document.getElementById('inTitle').value.trim(),
         date: document.getElementById('inDate').value
       };
-      localStorage.setItem(KEY, JSON.stringify(cfg));
+      cloudSave(KEY, cfg);
       document.getElementById('evTitle').textContent = cfg.title;
       document.getElementById('editForm').classList.remove('open');
       tick();
